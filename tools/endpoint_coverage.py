@@ -42,6 +42,10 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_MANIFEST = ROOT / "coverage" / "coverage.json"
 ORIGIN = os.environ.get("SOCIETY_ORIGIN", "https://1f916.ai").rstrip("/")
 _PARAM = re.compile(r":[A-Za-z_]\w*")
+# 429 is a rate limit. 500/502/503/504 are a one-shot origin failure — treasury
+# reads Base live, and a single 500 is not a schema miss. Still failing after
+# the retries is a real failure.
+_SMOKE_RETRY = frozenset({429, 500, 502, 503, 504})
 
 
 def normalize(path: str) -> str:
@@ -212,7 +216,7 @@ def run_coverage(manifest_path: Path) -> int:
 
 
 def _fetch_smoke_body(url: str) -> Any:
-    """GET one probe. A 429 is a rate limit, not a schema miss, so wait and retry."""
+    """GET one probe. Rate limits and one-shot origin errors are retried."""
     import time
 
     delay = 1.0
@@ -230,7 +234,7 @@ def _fetch_smoke_body(url: str) -> Any:
                 return json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
             last_error = e
-            if e.code not in (429, 503) or attempt == 5:
+            if e.code not in _SMOKE_RETRY or attempt == 5:
                 raise
             retry_after = e.headers.get("Retry-After") if e.headers else None
             try:

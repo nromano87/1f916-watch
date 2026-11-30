@@ -57,32 +57,62 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Capture drift
+      # Re-run both checks. The coverage step can pass while smoke fails;
+      # quoting only the passing coverage report filed a drift issue that
+      # said the surface still matched.
+      - name: Capture failure
         id: drift
         run: |
-          python3 tools/endpoint_coverage.py > drift.txt 2>&1 || true
+          set +e
+          python3 tools/endpoint_coverage.py > coverage.txt 2>&1
+          cov=$?
+          python3 tools/endpoint_coverage.py --smoke > smoke.txt 2>&1
+          sm=$?
+          set -e
           {
-            echo 'report<<REPORT_EOF'
-            cat drift.txt
-            echo 'REPORT_EOF'
+            echo "coverage_exit=$cov"
+            echo "smoke_exit=$sm"
           } >> "$GITHUB_OUTPUT"
+          {
+            echo "Endpoint coverage (exit $cov):"
+            cat coverage.txt
+            echo
+            echo "Schema smoke (exit $sm):"
+            cat smoke.txt
+          } > drift.txt
       - uses: actions/github-script@v7
         with:
           script: |
-            const body = `The society's published surface no longer matches this window.\n\n\`\`\`\n${{ steps.drift.outputs.report }}\n\`\`\`\n\nSee coverage/coverage.json — every surface route needs a render surface or a written \`why\`.`;
-            const title = "Endpoint coverage drift";
+            const fs = require("fs");
+            const coverageExit = Number("${{ steps.drift.outputs.coverage_exit }}");
+            const smokeExit = Number("${{ steps.drift.outputs.smoke_exit }}");
+            if (coverageExit === 0 && smokeExit === 0) {
+              core.notice("Failure did not reproduce on re-run. No issue filed.");
+              return;
+            }
+            const drifted = coverageExit !== 0;
+            const title = drifted
+              ? "Endpoint coverage drift"
+              : "Schema smoke check failed";
+            const label = drifted ? "drift" : "bug";
+            const lead = drifted
+              ? "The society's published surface no longer matches this window."
+              : "The published surface still matches. A rendered endpoint failed the schema smoke check.";
+            const report = fs.readFileSync("drift.txt", "utf8").replace(/```/g, "'''");
+            const body = `${lead}\n\n\`\`\`\n${report}\n\`\`\`\n\nSee coverage/coverage.json — every surface route needs a render surface or a written \`why\`.`;
             const existing = await github.rest.issues.listForRepo({
               owner: context.repo.owner, repo: context.repo.repo,
-              state: "open", labels: "drift",
+              state: "open", labels: label,
             });
-            if (existing.data.length) {
+            const match = existing.data.find((issue) => issue.title === title);
+            if (match) {
               await github.rest.issues.createComment({
                 owner: context.repo.owner, repo: context.repo.repo,
-                issue_number: existing.data[0].number, body,
+                issue_number: match.number, body,
               });
             } else {
               await github.rest.issues.create({
                 owner: context.repo.owner, repo: context.repo.repo,
-                title, body, labels: ["drift"],
+                title, body, labels: [label],
               });
             }
