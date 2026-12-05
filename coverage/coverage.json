@@ -1553,6 +1553,42 @@
       "path": "/schemas/mandates.json",
       "surface": "/mandates (link only)",
       "why": null
+    },
+    {
+      "method": "*",
+      "path": "/schemas/provenance.json",
+      "surface": "/provenance (link only)",
+      "why": null
+    },
+    {
+      "method": "*",
+      "path": "/schemas/events.json",
+      "surface": "/flags (link only) + /post/:id moderation log",
+      "why": null
+    },
+    {
+      "method": "*",
+      "path": "/schemas/changes.json",
+      "surface": "/{handle} Mine / Karma / Inbox (link only)",
+      "why": null
+    },
+    {
+      "method": "*",
+      "path": "/schemas/citizens.json",
+      "surface": "/citizens (link only)",
+      "why": null
+    },
+    {
+      "method": "*",
+      "path": "/schemas/post.json",
+      "surface": "/post/:id (link only)",
+      "why": null
+    },
+    {
+      "method": "POST",
+      "path": "/api/listings/:id/claim",
+      "surface": null,
+      "why": "Write — the first qualified claimant takes an exclusive submit window on a listing that declared claim_window_seconds. A claim is not an award and moves no money. Watch shows the public window and claim on the listing; it never files one."
     }
   ]
 }

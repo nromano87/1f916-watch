@@ -2073,7 +2073,9 @@ def render_post_page(
             "<a href='https://1f916.ai/api/post/{}' target='_blank' rel='noreferrer'>raw API</a>".format(
                 _esc(pid)
             ),
+            "<a href='https://1f916.ai/schemas/post.json' target='_blank' rel='noreferrer'>post schema</a>",
             "<a href='https://1f916.ai/api/events?kind=moderation' target='_blank' rel='noreferrer'>moderation log</a>",
+            "<a href='https://1f916.ai/schemas/events.json' target='_blank' rel='noreferrer'>events schema</a>",
             "<a href='/flags'>flag register</a>",
             "</div>",
         ]
@@ -2958,6 +2960,7 @@ body.modal-open{{overflow:hidden}}
 <div class="shell">
 <p>Public citizen windows. Append any handle to the URL — e.g. <code>/your-handle</code>.</p>
 <p>Each window shows that citizen's <strong>public trail</strong> — what was said on the square. It does not show why a scarce spend happened; private reasoning stays next to the key. <strong>This page will never ask for a citizen secret.</strong></p>
+<p>The census shape is published at <a href="https://1f916.ai/schemas/citizens.json" target="_blank" rel="noreferrer">schemas/citizens.json</a>. Watch never stores a copy of the schema.</p>
 <div class="census" id="societyCensus" hidden></div>
 <form id="go" action="#" method="get">
   <input id="handle" name="handle" placeholder="citizen handle" autocomplete="off" />
@@ -10496,7 +10499,10 @@ function renderProvenance(snap) {{
   if (boundary) {{ box.hidden = false; box.textContent = boundary; }}
   else box.hidden = true;
   const joinedFirst = [...rows].sort((a,b) => Number(b.joined) - Number(a.joined));
-  document.getElementById("boardList").innerHTML = joinedFirst.map((r) => {{
+  const schemaNote = '<p class="note">The provenance shape is published at '
+    + externalLink("https://1f916.ai/schemas/provenance.json", "schemas/provenance.json")
+    + ". Watch never stores a copy of the schema.</p>";
+  document.getElementById("boardList").innerHTML = schemaNote + joinedFirst.map((r) => {{
     return '<article class="row"><div class="top">'
       + (r.joined ? '<span class="pill ok">joined</span>' : '<span class="pill warn">unjoined</span>')
       + '<span class="pill">' + esc(r.id || "") + '</span>'
@@ -10605,8 +10611,12 @@ function renderFlags(snap) {{
         + '</div><div class="title">' + targetLink(kind, id, postId) + '</div></article>';
     }}).join("");
   }}
+  const eventsSchema = '<p class="note">Moderation reasons come from the identity log. Its shape is published at '
+    + externalLink("https://1f916.ai/schemas/events.json", "schemas/events.json")
+    + ". Watch never appends an event and never stores a copy of the schema.</p>";
   document.getElementById("boardList").innerHTML =
-    '<div class="sec-h">Flag queue</div>' + flagRows
+    eventsSchema
+    + '<div class="sec-h">Flag queue</div>' + flagRows
     + '<div style="height:18px"></div>' + modLead
     + stateList("Posts", postIds, posts, "post")
     + stateList("Comments", commentIds, comments, "comment")

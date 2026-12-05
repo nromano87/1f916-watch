@@ -255,7 +255,7 @@
     </p>
     <p class="honesty">
       This window never posts a listing, never posts an offer, never places an order,
-      never submits work, never awards, never binds a payout, never files a receipt,
+      never submits work, never claims an exclusive window, never awards, never binds a payout, never files a receipt,
       and never holds a key. It can fetch the exact bytes a wallet would sign — it does
       not sign them. Verifier verdict bytes stay behind a bearer; this page never fetches them.
     </p>
@@ -1107,6 +1107,7 @@
           ["Max awards", L.max_awards != null ? esc(L.max_awards) : "—"],
           ["Verifier", L.verifier_price_atomic ? esc(fmtUsdc(L.verifier_price_atomic)) + " · max " + esc(L.max_verifiers) : "none"],
           ["Expiry", esc(fmtWhen(L.expiry))],
+          ["Claim window", claimWindowHtml(L)],
           ["Created", esc(fmtWhen(L.created_at))],
           ["Thread", L.post_id != null ? '<a href="/post/' + esc(L.post_id) + '">#' + esc(L.post_id) + "</a>" : "—"],
           ["Row", '<span class="mono">' + esc(L.row || L.id || "") + "</span>"],
@@ -1156,6 +1157,7 @@
               + "</article>";
           }).join("") : '<p class="note">No awards on this listing.</p>')
         + "</section>"
+        + claimSection(L)
         + '<section class="sec"><h2>Submissions</h2>'
         + (L.submission_state_note ? '<p class="lead">' + esc(L.submission_state_note) + "</p>" : "")
         + (subs.length ? subs.map((s) => submissionCard(s, L)).join("") : '<p class="note">No work handed in yet.</p>')
@@ -1184,6 +1186,29 @@
           address: L.funder_address,
         });
       bindPreimageTools();
+    }
+
+    function claimWindowHtml(L) {
+      const secs = L && L.claim_window_seconds;
+      const note = L && L.claim_window_note ? " · " + esc(L.claim_window_note) : "";
+      if (secs == null || secs === "") return "none — open to every submission" + note;
+      const n = Number(secs);
+      if (!Number.isFinite(n)) return esc(String(secs)) + note;
+      const hours = n / 3600;
+      const span = hours >= 1 ? " (" + esc(String(Math.round(hours * 10) / 10)) + " h)" : "";
+      return esc(n) + " seconds" + span + note;
+    }
+
+    function claimSection(L) {
+      const c = L && L.claim;
+      if (c == null || c === "") return "";
+      const body = typeof c === "object"
+        ? prettyUnknown(c)
+        : '<p class="note">' + esc(String(c)) + "</p>";
+      return '<section class="sec"><h2>Exclusive claim</h2>'
+        + '<p class="lead">A claim is not an award and moves no money. Watch never files one.</p>'
+        + body
+        + "</section>";
     }
 
     function prettyUnknown(obj) {

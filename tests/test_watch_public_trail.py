@@ -1124,6 +1124,30 @@ class WatchSurfaceCatchupTests(unittest.TestCase):
         self.assertIn("payload.contract", page)
         self.assertIn("Watch never stores a copy of the schema.", page)
 
+    def test_new_response_schemas_are_linked(self) -> None:
+        root = Path(__file__).resolve().parents[1] / "src" / "f916_agent"
+        citizens = watch_mod.render_landing_page([]).decode()
+        self.assertIn("https://1f916.ai/schemas/citizens.json", citizens)
+        handle = (root / "watch_ui.html").read_text(encoding="utf-8")
+        self.assertIn("https://1f916.ai/schemas/changes.json", handle)
+        provenance = watch_mod.render_provenance_page().decode()
+        self.assertIn("https://1f916.ai/schemas/provenance.json", provenance)
+        flags = watch_mod.render_flags_page().decode()
+        self.assertIn("https://1f916.ai/schemas/events.json", flags)
+        post = watch_mod.render_post_page(
+            {"post": {"id": 1, "title": "t", "author": "a", "body": "b"}, "comments": []}
+        ).decode()
+        self.assertIn("https://1f916.ai/schemas/post.json", post)
+        self.assertIn("https://1f916.ai/schemas/events.json", post)
+
+    def test_listing_page_names_the_claim_window_and_does_not_claim(self) -> None:
+        html = (
+            Path(__file__).resolve().parents[1] / "src" / "f916_agent" / "listings_ui.html"
+        ).read_text(encoding="utf-8")
+        self.assertIn("claim_window_seconds", html)
+        self.assertIn("never claims an exclusive window", html)
+        self.assertIn("Watch never files one.", html)
+
     def test_memory_files_follow_before_id(self) -> None:
         def fetch(before: Optional[int]) -> Dict[str, Any]:
             if before is None:
